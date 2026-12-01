@@ -29,4 +29,6 @@
 [[headers]]
   for = "/assets/*"
   [headers.values]
-    Cache-Control = "public, max-age=3600"
+    # Always check for a newer version (cheap: unchanged files return 304), so
+    # an update reaches every phone immediately instead of after an hour.
+    Cache-Control = "public, max-age=0, must-revalidate"

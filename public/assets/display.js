@@ -36,10 +36,9 @@
       const url = URL.createObjectURL(card.blob);
       const el = document.createElement("div");
       el.className = "slide";
-      el.innerHTML = `<div class="bg"></div><div class="pc"><img alt="Sample festive postcard"></div><div class="tag">Sample postcard · <b></b></div>`;
+      el.innerHTML = `<div class="bg"></div><div class="pc"><img alt="Sample festive postcard"></div><div class="tag">✦ Sample postcard</div>`;
       el.querySelector(".bg").style.backgroundImage = `url("${url}")`;
       el.querySelector("img").src = url;
-      el.querySelector(".tag b").textContent = item.theme;
       $("frame").appendChild(el);
       slides.push({ id: item.id, el });
       renderDots();
