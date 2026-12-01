@@ -1,4 +1,4 @@
-import { json, fail, readJson, store, newId, checkGuest, getSettings, getGeminiKey, updateJSON } from "../lib/util.mjs";
+import { json, fail, readJson, store, newId, checkGuest, getSettings, getGeminiConfig, updateJSON } from "../lib/util.mjs";
 import { THEMES, buildPrompt } from "../lib/themes.mjs";
 import { generateImage } from "../lib/gemini.mjs";
 
@@ -25,7 +25,7 @@ export default async (req) => {
   const s = store();
   const entryKey = `entries/${entryId}`;
   const settings = await getSettings();
-  const key = await getGeminiKey(settings);
+  const { key, base } = getGeminiConfig(settings);
   if (!key) return fail(FRIENDLY.key, 503, { code: "key" });
   const enabled = THEMES.filter(t => settings.enabledThemes.includes(t.id));
   if (!enabled.length) return fail(FRIENDLY.key, 503, { code: "key" });
@@ -50,7 +50,7 @@ export default async (req) => {
 
   try {
     const result = await generateImage({
-      key, model: settings.model, prompt: buildPrompt(theme),
+      key, base, model: settings.model, prompt: buildPrompt(theme),
       imageB64: m[2], mimeType: m[1], aspectRatio: settings.aspectRatio
     });
     const cardId = newId(10);

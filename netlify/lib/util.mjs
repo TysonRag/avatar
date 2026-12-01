@@ -102,8 +102,24 @@ export async function updateJSON(key, fn, attempts = 12) {
   throw Object.assign(new Error("Busy, please try again"), { status: 503 });
 }
 
+// Where AI requests go, in order of preference:
+// 1. A key pasted in the admin screen -> straight to Google (best for a live event).
+// 2. GEMINI_API_KEY env var. On Netlify this is injected automatically by the
+//    Netlify AI Gateway (with GOOGLE_GEMINI_BASE_URL), billed in Netlify credits;
+//    otherwise it's your own key set in Netlify and goes straight to Google.
+// GEMINI_API_BASE overrides the address (used by the local test mock).
+const GOOGLE_BASE = "https://generativelanguage.googleapis.com/v1beta";
+export function getGeminiConfig(settings) {
+  const override = env("GEMINI_API_BASE");
+  if (settings.geminiKey) return { key: settings.geminiKey, base: override || GOOGLE_BASE, source: "admin" };
+  const key = env("GEMINI_API_KEY");
+  if (!key) return { key: "", base: "", source: "none" };
+  const gateway = env("GOOGLE_GEMINI_BASE_URL");
+  if (gateway && !override) return { key, base: gateway.replace(/\/+$/, "") + "/v1beta", source: "netlify-ai-gateway" };
+  return { key, base: override || GOOGLE_BASE, source: "env" };
+}
 export async function getGeminiKey(settings) {
-  return env("GEMINI_API_KEY") || settings.geminiKey || "";
+  return getGeminiConfig(settings).key;
 }
 
 // Guest token = HMAC of the entry id, so nobody can generate on another guest's entry.

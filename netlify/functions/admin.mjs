@@ -1,6 +1,6 @@
 import {
   json, fail, readJson, store, env, adminToken, checkAdmin, getSettings, saveSettings,
-  listKeys, mapLimit, clean, DEFAULT_SETTINGS, purge
+  listKeys, mapLimit, clean, DEFAULT_SETTINGS, purge, getGeminiConfig
 } from "../lib/util.mjs";
 import { THEMES } from "../lib/themes.mjs";
 import { timingSafeEqual, createHash } from "node:crypto";
@@ -49,7 +49,7 @@ export default async (req, context) => {
         const k = settings.geminiKey || "";
         return json({
           ok: true,
-          settings: { ...settings, geminiKey: "", geminiKeyHint: k ? `••••${k.slice(-4)}` : "", geminiKeyFromEnv: Boolean(env("GEMINI_API_KEY")) },
+          settings: { ...settings, geminiKey: "", geminiKeyHint: k ? `••••${k.slice(-4)}` : "", geminiKeyFromEnv: Boolean(env("GEMINI_API_KEY")), geminiSource: getGeminiConfig(settings).source },
           themes: THEMES.map(({ id, name, greeting }) => ({ id, name, greeting }))
         });
       }
@@ -71,12 +71,20 @@ export default async (req, context) => {
 
     case "test-key": {
       const settings = await getSettings();
-      const key = env("GEMINI_API_KEY") || settings.geminiKey;
+      const { key, base, source } = getGeminiConfig(settings);
       if (!key) return fail("No Gemini key saved yet", 400);
-      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(settings.model)}`, { headers: { "x-goog-api-key": key } });
+      const via = source === "netlify-ai-gateway" ? "Netlify AI Gateway" : "your Gemini key";
+      if (source === "netlify-ai-gateway") {
+        // The gateway doesn't list models, so make a tiny real call instead.
+        const res = await fetch(`${base}/models/gemini-flash-lite-latest:generateContent`, { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": key }, body: JSON.stringify({ contents: [{ parts: [{ text: "Say OK" }] }] }) });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) return fail(`${via}: ${data?.error?.message || `returned ${res.status}`}`, 400);
+        return json({ ok: true, model: settings.model, displayName: `${settings.model} via ${via}`, source });
+      }
+      const res = await fetch(`${base}/models/${encodeURIComponent(settings.model)}`, { headers: { "x-goog-api-key": key } });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) return fail(data?.error?.message || `Gemini returned ${res.status}`, 400);
-      return json({ ok: true, model: data.name, displayName: data.displayName });
+      return json({ ok: true, model: data.name, displayName: `${data.displayName} via ${via}`, source });
     }
 
     case "stats": {

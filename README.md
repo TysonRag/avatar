@@ -52,6 +52,13 @@ BASE=http://localhost:8899 USERS=1000 ARRIVAL_S=300 node tests/load.mjs   # load
 ```
 Use `tests/harness.mjs` (not `netlify dev`) for load tests: `netlify dev` is a single-process emulator and becomes the bottleneck long before the app does.
 
+## Which Gemini key is used
+1. **A key pasted in the admin screen** goes straight to Google. Use this for a live event (paid, billing-enabled key).
+2. **Otherwise, Netlify's built-in AI Gateway**, which Netlify switches on automatically (no key needed). It is billed in Netlify credits and has low per-minute limits on the Free plan, so it suits a quick demo, not a 1,000-guest event.
+3. A `GEMINI_API_KEY` you set yourself in Netlify's environment variables also goes straight to Google.
+
+**Test key** in the admin screen shows which route is in use.
+
 ## Event-day checklist
 - [ ] Gemini API key is on a **paid (billing-enabled) tier**. Free-tier image limits are far too low for a live event.
 - [ ] Do 3–5 test postcards on different phones (iPhone and Android) the day before.

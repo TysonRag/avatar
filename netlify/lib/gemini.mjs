@@ -1,11 +1,10 @@
 // Calls the Gemini image model with the guest's selfie + a festive theme prompt.
-const ENDPOINT = (process.env.GEMINI_API_BASE || "https://generativelanguage.googleapis.com/v1beta").replace(/\/$/, "") + "/models";
 
 export class GeminiError extends Error {
   constructor(message, status, kind) { super(message); this.status = status; this.kind = kind; }
 }
 
-async function callOnce({ key, model, prompt, imageB64, mimeType, aspectRatio, timeoutMs }) {
+async function callOnce({ key, base, model, prompt, imageB64, mimeType, aspectRatio, timeoutMs }) {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), timeoutMs);
   try {
@@ -14,7 +13,7 @@ async function callOnce({ key, model, prompt, imageB64, mimeType, aspectRatio, t
       generationConfig: { responseModalities: ["TEXT", "IMAGE"] }
     };
     if (aspectRatio) body.generationConfig.imageConfig = { aspectRatio };
-    const res = await fetch(`${ENDPOINT}/${encodeURIComponent(model)}:generateContent`, {
+    const res = await fetch(`${base.replace(/\/$/, "")}/models/${encodeURIComponent(model)}:generateContent`, {
       method: "POST",
       headers: { "Content-Type": "application/json", "x-goog-api-key": key },
       body: JSON.stringify(body),

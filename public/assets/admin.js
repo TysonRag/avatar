@@ -36,7 +36,11 @@
     $("sModel").value = settings.model; $("sRatio").value = settings.aspectRatio;
     $("sEvent").value = settings.eventName; $("sMsg").value = settings.cardMessage; $("sMax").value = settings.maxPerGuest;
     $("sUrl").value = settings.publicUrl; $("sContact").value = settings.privacyContact; $("sGallery").checked = settings.galleryEnabled;
-    $("keyHint").textContent = settings.geminiKeyFromEnv ? "Using the GEMINI_API_KEY environment variable (overrides any saved key)." : settings.geminiKeyHint ? `Saved key: ${settings.geminiKeyHint}. Stored on the server only, never sent to guests' phones.` : "No key saved yet.";
+    $("keyHint").textContent = settings.geminiKeyHint
+      ? `Using your saved key ${settings.geminiKeyHint}, straight to Google. Stored on the server only, never sent to guests' phones.`
+      : settings.geminiSource === "netlify-ai-gateway"
+        ? "No key saved: using Netlify's built-in AI Gateway (billed in Netlify credits, low limits on the Free plan). Paste your own paid Gemini key for a live event."
+        : settings.geminiKeyFromEnv ? "Using the GEMINI_API_KEY environment variable." : "No key saved yet.";
     $("themeList").innerHTML = themes.map(t => `<label><input type="checkbox" value="${esc(t.id)}" ${settings.enabledThemes.includes(t.id) ? "checked" : ""}><span><b>${esc(t.name)}</b><small>Greeting: ${esc(t.greeting)}</small></span></label>`).join("");
   }
 
