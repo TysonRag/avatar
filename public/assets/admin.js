@@ -89,9 +89,17 @@
   function renderEntries() {
     const q = $("search").value.toLowerCase();
     const rows = entries.filter(e => !q || [e.firstName, e.lastName, e.email, e.company, e.mobile].join(" ").toLowerCase().includes(q));
-    $("entryRows").innerHTML = rows.map(e => `<tr><td>${esc(new Date(e.createdAt).toLocaleString())}</td><td>${esc(e.firstName)} ${esc(e.lastName)}</td><td>${esc(e.email)}</td><td>${esc(e.mobile)}</td><td>${esc(e.company)}</td><td>${esc(e.jobTitle)}</td><td>${e.marketingOptIn ? '<span class="badge">Yes</span>' : '<span class="badge no">No</span>'}</td><td>${e.cardsCreated || 0}</td></tr>`).join("") || `<tr><td colspan="8" class="note">No guests yet.</td></tr>`;
+    $("entryRows").innerHTML = rows.map(e => `<tr><td>${esc(new Date(e.createdAt).toLocaleString())}</td><td>${esc(e.firstName)} ${esc(e.lastName)}</td><td>${esc(e.email)}</td><td>${esc(e.mobile)}</td><td>${esc(e.company)}</td><td>${esc(e.jobTitle)}</td><td>${e.marketingOptIn ? '<span class="badge">Yes</span>' : '<span class="badge no">No</span>'}</td><td>${e.cardsCreated || 0}</td></tr>`).join("") || `<tr><td colspan="8" class="note">${entries.length ? `No guests match “${esc(q)}”. <a href="#" id="clearSearch">Clear search</a>` : "No guests yet."}</td></tr>`;
+    $("entryCount").textContent = entries.length ? `Showing ${rows.length} of ${entries.length} guest${entries.length === 1 ? "" : "s"}` : "";
+    const c = document.getElementById("clearSearch"); if (c) c.onclick = (ev) => { ev.preventDefault(); $("search").value = ""; renderEntries(); };
   }
-  async function loadEntries() { const r = await call("entries"); if (r.ok) { entries = r.data.entries; renderEntries(); } }
+  async function loadEntries() {
+    // Browsers sometimes autofill the saved admin username into this box, which hides every guest
+    if ($("search").value && $("search").value === $("u").value) $("search").value = "";
+    const r = await call("entries");
+    if (r.ok) { entries = r.data.entries; renderEntries(); }
+    else $("entryRows").innerHTML = `<tr><td colspan="8" class="note">Couldn't load guests: ${esc(r.data.error || "please refresh")}</td></tr>`;
+  }
   $("search").oninput = renderEntries; $("reloadEntries").onclick = loadEntries;
   $("exportCsv").onclick = async () => {
     const res = await fetch("/api/admin/export", { headers: { Authorization: "Bearer " + token } });

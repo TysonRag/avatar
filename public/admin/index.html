@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <title>Admin | Festive Selfie Postcards</title>
-<link rel="stylesheet" href="/assets/styles.css">
+<link rel="stylesheet" href="/assets/styles.css?v=20261201b">
 <style>
   body{background:var(--bg)}
   .shell{max-width:1180px;margin:0 auto;padding:20px}
@@ -129,10 +129,11 @@
 
     <section class="tab panel hidden" id="tab-entries">
       <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:10px">
-        <input id="search" placeholder="Search name, email, company…" style="flex:1;max-width:360px;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;font:inherit">
+        <input id="search" type="search" name="guest-filter" autocomplete="off" data-lpignore="true" data-1p-ignore placeholder="Search name, email, company…" style="flex:1;max-width:360px;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;font:inherit">
         <div class="row" style="flex:0"><button class="btn small ghost" id="reloadEntries">Refresh</button><button class="btn small primary" id="exportCsv">Export CSV</button></div>
       </div>
       <div class="tablewrap"><table><thead><tr><th>When</th><th>Name</th><th>Email</th><th>Mobile</th><th>Company</th><th>Title</th><th>Marketing</th><th>Cards</th></tr></thead><tbody id="entryRows"></tbody></table></div>
+      <p class="note" id="entryCount"></p>
     </section>
 
     <section class="tab panel hidden" id="tab-data">
@@ -150,8 +151,8 @@
     </section>
   </div>
 </div>
-<script src="/assets/qrcode.js"></script>
-<script src="/assets/common.js"></script>
-<script src="/assets/admin.js"></script>
+<script src="/assets/qrcode.js?v=20261201b"></script>
+<script src="/assets/common.js?v=20261201b"></script>
+<script src="/assets/admin.js?v=20261201b"></script>
 </body>
 </html>
