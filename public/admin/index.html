@@ -5,8 +5,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <title>Admin | Festive Selfie Postcards</title>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/assets/styles.css">
 <style>
   body{background:var(--bg)}
@@ -67,14 +65,12 @@
         <button class="btn small ghost" id="logout">Sign out</button>
       </div>
     </div>
-    <div class="msg error hidden" id="pwWarn" style="margin-top:12px">You're using the default admin / admin login. Set ADMIN_USERNAME and ADMIN_PASSWORD in your Netlify environment variables before the event.</div>
     <nav class="tabs" id="tabs">
       <button data-tab="dash" class="active">Dashboard</button>
       <button data-tab="settings">AI &amp; event settings</button>
       <button data-tab="themes">Postcard themes</button>
       <button data-tab="logos">Logos</button>
       <button data-tab="entries">Guest details</button>
-      <button data-tab="cards">Postcards</button>
       <button data-tab="data">Data &amp; privacy</button>
     </nav>
 
@@ -112,7 +108,6 @@
           <div class="field"><label for="sMax">Postcards per guest</label><input id="sMax" type="number" min="1" max="10"></div>
           <div class="field"><label for="sUrl">Public guest URL for the QR code (blank = this site)</label><input id="sUrl" placeholder="https://your-site.netlify.app/"></div>
           <div class="field"><label for="sContact">Privacy contact (shown in the privacy notice)</label><input id="sContact" placeholder="privacy@yourcompany.co.za"></div>
-          <label class="check"><input type="checkbox" id="sGallery"> Show consented postcards on the display wall</label>
         </div>
       </div>
       <button class="btn primary" id="saveSettings">Save settings</button>
@@ -137,20 +132,19 @@
         <input id="search" placeholder="Search name, email, company…" style="flex:1;max-width:360px;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;font:inherit">
         <div class="row" style="flex:0"><button class="btn small ghost" id="reloadEntries">Refresh</button><button class="btn small primary" id="exportCsv">Export CSV</button></div>
       </div>
-      <div class="tablewrap"><table><thead><tr><th>When</th><th>Name</th><th>Email</th><th>Mobile</th><th>Company</th><th>Title</th><th>Marketing</th><th>Wall</th><th>Cards</th></tr></thead><tbody id="entryRows"></tbody></table></div>
-    </section>
-
-    <section class="tab panel hidden" id="tab-cards">
-      <div class="row" style="justify-content:space-between;margin-bottom:10px"><span class="note">Hide a postcard to remove it from the display wall. Delete removes it completely.</span><button class="btn small ghost" id="reloadCards" style="flex:0">Refresh</button></div>
-      <div class="cards" id="cardGrid"></div>
+      <div class="tablewrap"><table><thead><tr><th>When</th><th>Name</th><th>Email</th><th>Mobile</th><th>Company</th><th>Title</th><th>Marketing</th><th>Cards</th></tr></thead><tbody id="entryRows"></tbody></table></div>
     </section>
 
     <section class="tab panel hidden" id="tab-data">
-      <h3 style="margin-top:0;color:var(--navy)">After the event</h3>
-      <p class="note">Export the guest list first, then clear data in line with your POPIA retention commitment (the privacy notice promises postcards are removed within 30 days).</p>
+      <h3 style="margin-top:0;color:var(--navy)">Privacy</h3>
+      <p class="note">Guest selfies and postcards are <b>never stored</b>: they exist only on the guest's own phone. Guest details are deleted automatically 30 days after they register (set <code>RETENTION_DAYS</code> in Netlify to change this).</p>
+      <h3 style="color:var(--navy)">Display slideshow</h3>
+      <p class="note">The display screen shows festive sample postcards of fictional, AI-generated people (no guest photos). They are created automatically the first time the display is opened (up to 10 images, a few minutes in total).</p>
+      <button class="btn ghost" id="resetShowcase" style="max-width:320px">Create a new set of slideshow images</button>
+      <h3 style="color:var(--navy)">After the event</h3>
+      <p class="note">Export the guest list first if you need it, then delete everything.</p>
       <div class="row" style="max-width:640px">
-        <button class="btn ghost" id="purgeImages">Delete all postcards</button>
-        <button class="btn danger" id="purgeAll">Delete everything (guests + postcards)</button>
+        <button class="btn danger" id="purgeAll">Delete all guest details now</button>
       </div>
       <div class="msg hidden" id="dataMsg"></div>
     </section>

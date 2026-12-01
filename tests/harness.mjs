@@ -26,17 +26,16 @@ if (cluster.isPrimary) {
 } else {
   process.env.NETLIFY_BLOBS_CONTEXT = Buffer.from(JSON.stringify({ edgeURL: `http://127.0.0.1:${BLOBS_PORT}`, uncachedEdgeURL: `http://127.0.0.1:${BLOBS_PORT}`, siteID: "harness-site", token: TOKEN, deployID: "harness" })).toString("base64");
   const fns = {};
-  for (const n of ["admin", "asset", "cards", "config", "gallery", "generate", "register"]) fns[n] = (await import(join(ROOT, "netlify/functions", `${n}.mjs`))).default;
+  for (const n of ["admin", "asset", "config", "generate", "register", "showcase"]) fns[n] = (await import(join(ROOT, "netlify/functions", `${n}.mjs`))).default;
   const routes = [
     [/^\/api\/admin\/([^/]+)$/, "admin", m => ({ action: m[1] })],
     [/^\/api\/asset\/([^/]+)$/, "asset", m => ({ name: m[1] })],
-    [/^\/api\/cards(?:\/([^/]+))?$/, "cards", m => ({ id: m[1] })],
     [/^\/api\/config$/, "config", () => ({})],
-    [/^\/api\/gallery$/, "gallery", () => ({})],
+    [/^\/api\/showcase(?:\/([^/]+))?$/, "showcase", m => ({ id: m[1] })],
     [/^\/api\/generate$/, "generate", () => ({})],
     [/^\/api\/register$/, "register", () => ({})]
   ];
-  const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".png": "image/png", ".svg": "image/svg+xml" };
+  const TYPES = { ".woff2": "font/woff2", ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".png": "image/png", ".svg": "image/svg+xml" };
   const fileCache = new Map();
   http.createServer(async (req, res) => {
     const url = new URL(req.url, "http://x");
@@ -46,7 +45,7 @@ if (cluster.isPrimary) {
         const chunks = []; for await (const c of req) chunks.push(c);
         const body = chunks.length ? Buffer.concat(chunks) : undefined;
         const request = new Request(`http://localhost:${PORT}${req.url}`, { method: req.method, headers: req.headers, body: req.method === "GET" ? undefined : body });
-        const r = await fns[name](request, { params: params(m) });
+        const r = await fns[name](request, { params: params(m), ip: req.socket.remoteAddress });
         res.writeHead(r.status, Object.fromEntries(r.headers)); res.end(Buffer.from(await r.arrayBuffer())); return;
       }
       let p = normalize(url.pathname).replace(/^(\.\.[/\\])+/, ""); if (p.endsWith("/")) p += "index.html";

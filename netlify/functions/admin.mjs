@@ -1,6 +1,6 @@
 import {
   json, fail, readJson, store, env, adminToken, checkAdmin, getSettings, saveSettings,
-  listKeys, mapLimit, clean, DEFAULT_SETTINGS, purge, getGeminiConfig
+  listKeys, mapLimit, clean, DEFAULT_SETTINGS, purge, getGeminiConfig, updateJSON, ipKey
 } from "../lib/util.mjs";
 import { THEMES } from "../lib/themes.mjs";
 import { timingSafeEqual, createHash } from "node:crypto";
@@ -34,10 +34,27 @@ export default async (req, context) => {
   if (action === "login") {
     const body = await readJson(req, 5_000).catch(() => ({}));
     const user = env("ADMIN_USERNAME") || "admin";
-    const pass = env("ADMIN_PASSWORD") || "admin";
-    await new Promise(r => setTimeout(r, 400)); // slow down guessing
-    if (!(same(body.username, user) & same(body.password, pass))) return fail("Incorrect username or password", 401);
-    return json({ ok: true, token: await adminToken(12), defaultPassword: pass === "admin" });
+    const pass = env("ADMIN_PASSWORD");
+    // Secure by default: no admin access until a strong password is set in Netlify.
+    if (!pass || pass.length < 10 || pass.toLowerCase() === "admin") {
+      return fail("Admin sign-in is locked until a strong ADMIN_PASSWORD (10+ characters) is set in Netlify's environment variables and the site is redeployed.", 403, { code: "setup" });
+    }
+    // Lock an IP out for 15 minutes after 8 wrong attempts.
+    const lockKey = `security/login/${await ipKey(req, context)}`;
+    const now = Date.now();
+    const rec = (await s.get(lockKey, { type: "json" })) || {};
+    if (rec.until && rec.until > now) return fail("Too many attempts. Please try again in 15 minutes.", 429);
+    await new Promise(r => setTimeout(r, 400 + Math.random() * 300)); // slow down guessing
+    if (!(same(body.username, user) & same(body.password, pass))) {
+      await updateJSON(lockKey, cur => {
+        const c = cur && cur.first > now - 15 * 60_000 ? cur : { count: 0, first: now };
+        const count = c.count + 1;
+        return { count, first: c.first, until: count >= 8 ? now + 15 * 60_000 : 0 };
+      }).catch(() => {});
+      return fail("Incorrect username or password", 401);
+    }
+    await s.delete(lockKey).catch(() => {});
+    return json({ ok: true, token: await adminToken(8), defaultPassword: false });
   }
 
   if (!(await checkAdmin(req))) return fail("Please sign in again", 401, { code: "auth" });
@@ -61,11 +78,10 @@ export default async (req, context) => {
         if (typeof b[k] === "string") next[k] = clean(b[k], 200);
       }
       if (b.maxPerGuest != null) next.maxPerGuest = Math.max(1, Math.min(10, Number(b.maxPerGuest) || DEFAULT_SETTINGS.maxPerGuest));
-      if (typeof b.galleryEnabled === "boolean") next.galleryEnabled = b.galleryEnabled;
       if (Array.isArray(b.enabledThemes)) next.enabledThemes = b.enabledThemes.filter(id => THEMES.some(t => t.id === id));
       if (!next.model) next.model = DEFAULT_SETTINGS.model;
       await saveSettings(next);
-      await purge(["config", "gallery"]);
+      await purge(["config"]);
       return json({ ok: true });
     }
 
@@ -88,43 +104,24 @@ export default async (req, context) => {
     }
 
     case "stats": {
-      const [entries, gen, fails, cards, gallery] = await Promise.all([
-        listKeys("entries/"), listKeys("stats/gen/"), listKeys("stats/fail/"), listKeys("cards/"), listKeys("gallery/")
+      const [entries, gen, fails, showcase] = await Promise.all([
+        listKeys("entries/"), listKeys("stats/gen/"), listKeys("stats/fail/"), listKeys("showcase/img/")
       ]);
-      return json({ ok: true, entries: entries.length, generated: gen.length, failed: fails.length, saved: cards.length, onWall: gallery.length });
+      return json({ ok: true, entries: entries.length, generated: gen.length, failed: fails.length, showcase: showcase.length });
     }
 
     case "entries": {
       const rows = await allEntries();
-      return json({ ok: true, entries: rows.map(({ userAgent, ...r }) => r) });
+      return json({ ok: true, entries: rows.map(({ userAgent, cardIds, ...r }) => r) });
     }
 
     case "export": {
       const rows = await allEntries();
-      const cols = ["createdAt", "firstName", "lastName", "email", "mobile", "company", "jobTitle", "popiaConsent", "marketingOptIn", "galleryConsent", "cardsCreated", "themesUsed", "visits"];
+      const cols = ["createdAt", "firstName", "lastName", "email", "mobile", "company", "jobTitle", "popiaConsent", "marketingOptIn", "cardsCreated", "themesUsed", "visits"];
       const lines = [cols.join(",")].concat(rows.map(r => cols.map(c => csvCell(Array.isArray(r[c]) ? r[c].join("; ") : r[c])).join(",")));
       return new Response("\ufeff" + lines.join("\n"), {
         headers: { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": `attachment; filename="festive-postcard-leads-${new Date().toISOString().slice(0, 10)}.csv"`, "Cache-Control": "no-store" }
       });
-    }
-
-    case "cards": {
-      const [cardKeys, galleryKeys] = await Promise.all([listKeys("cards/"), listKeys("gallery/")]);
-      const onWall = new Set(galleryKeys.map(k => k.split("-").pop()));
-      const metas = await mapLimit(cardKeys, 25, async k => ({ id: k.slice(6), ...((await s.getMetadata(k))?.metadata || {}) }));
-      return json({ ok: true, cards: metas.map(m => ({ ...m, onWall: onWall.has(m.id) })).sort((a, b) => (b.ts || 0) - (a.ts || 0)) });
-    }
-
-    case "card-hide":
-    case "card-delete": {
-      const b = await readJson(req, 2_000);
-      const id = String(b.id || "");
-      if (!/^[a-f0-9]{10,40}$/.test(id)) return fail("Invalid id");
-      const galleryKeys = (await listKeys("gallery/")).filter(k => k.endsWith(`-${id}`));
-      await Promise.all(galleryKeys.map(k => s.delete(k)));
-      if (action === "card-delete") await s.delete(`cards/${id}`);
-      await purge(action === "card-delete" ? ["gallery", `card-${id}`] : ["gallery"]);
-      return json({ ok: true });
     }
 
     case "upload-asset": {
@@ -137,9 +134,9 @@ export default async (req, context) => {
       return json({ ok: true });
     }
 
-    case "purge-images": {
-      const n = (await deletePrefix("cards/")) + (await deletePrefix("gallery/"));
-      await purge(["cards", "gallery"]);
+    case "showcase-reset": {
+      const n = (await deletePrefix("showcase/"));
+      await purge(["showcase"]);
       return json({ ok: true, deleted: n });
     }
 
@@ -147,8 +144,7 @@ export default async (req, context) => {
       const b = await readJson(req, 2_000);
       if (b.confirm !== "DELETE") return fail("Type DELETE to confirm");
       let n = 0;
-      for (const p of ["cards/", "gallery/", "entries/", "email/", "stats/"]) n += await deletePrefix(p);
-      await purge(["cards", "gallery"]);
+      for (const p of ["cards/", "gallery/", "entries/", "email/", "stats/", "security/"]) n += await deletePrefix(p);
       return json({ ok: true, deleted: n });
     }
 
@@ -156,4 +152,7 @@ export default async (req, context) => {
       return fail("Unknown action", 404);
   }
 };
-export const config = { path: "/api/admin/:action", method: ["GET", "POST"] };
+export const config = {
+  path: "/api/admin/:action", method: ["GET", "POST"],
+  rateLimit: { windowLimit: 60, windowSize: 60, aggregateBy: ["ip", "domain"] }
+};

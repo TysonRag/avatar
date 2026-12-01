@@ -19,7 +19,6 @@ export const DEFAULT_SETTINGS = {
   eventName: "Alviva Year-End Celebration",
   cardMessage: "Wishing you a joyful festive season and a prosperous 2027",
   maxPerGuest: 3,
-  galleryEnabled: true,
   enabledThemes: THEMES.map(t => t.id),
   privacyContact: "",
   publicUrl: ""
@@ -27,10 +26,18 @@ export const DEFAULT_SETTINGS = {
 
 export const env = (name) => (globalThis.Netlify?.env?.get?.(name) ?? process.env[name] ?? "");
 
+// Security headers for API responses (netlify.toml [[headers]] only covers static files).
+export const SECURITY_HEADERS = {
+  "X-Content-Type-Options": "nosniff",
+  "Referrer-Policy": "no-referrer",
+  "X-Frame-Options": "DENY",
+  "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+  "Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'"
+};
 export function json(data, status = 200, extraHeaders = {}) {
   return new Response(JSON.stringify(data), {
     status,
-    headers: { "Content-Type": "application/json", "Cache-Control": "no-store", ...extraHeaders }
+    headers: { "Content-Type": "application/json", "Cache-Control": "no-store", ...SECURITY_HEADERS, ...extraHeaders }
   });
 }
 export const fail = (message, status = 400, extra = {}) => json({ ok: false, error: message, ...extra }, status);
@@ -155,6 +162,12 @@ export async function mapLimit(items, limit, fn) {
   });
   await Promise.all(workers);
   return out;
+}
+
+// Client IP for login lockout. Stored only as a salted hash.
+export async function ipKey(req, context) {
+  const ip = context?.ip || req.headers.get("x-nf-client-connection-ip") || req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
+  return sha256(`${await getSecret()}|${ip}`).slice(0, 32);
 }
 
 export const clean = (v, max = 120) => String(v ?? "").replace(/[\u0000-\u001f<>]/g, "").trim().slice(0, max);

@@ -1,3 +1,8 @@
+/* Open Sans, self-hosted (SIL Open Font License, see fonts/LICENSE-OpenSans.txt) */
+@font-face{font-family:"Open Sans";font-style:normal;font-weight:400;font-display:swap;src:url(/assets/fonts/open-sans-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Open Sans";font-style:normal;font-weight:600;font-display:swap;src:url(/assets/fonts/open-sans-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Open Sans";font-style:normal;font-weight:700;font-display:swap;src:url(/assets/fonts/open-sans-latin-700-normal.woff2) format("woff2")}
+@font-face{font-family:"Open Sans";font-style:normal;font-weight:800;font-display:swap;src:url(/assets/fonts/open-sans-latin-800-normal.woff2) format("woff2")}
 /* Impactful CI (2023) - festive edition */
 :root{
   --navy:#283572; --blue:#3459a4; --teal:#00a29a; --yellow:#ffcc00;

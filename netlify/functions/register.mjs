@@ -16,8 +16,7 @@ export default async (req) => {
     company: clean(body.company, 120),
     jobTitle: clean(body.jobTitle, 120),
     popiaConsent: body.popiaConsent === true,
-    marketingOptIn: body.marketingOptIn === true,
-    galleryConsent: body.galleryConsent === true
+    marketingOptIn: body.marketingOptIn === true
   };
   const missing = ["firstName", "lastName", "email", "mobile", "company"].filter(k => !entry[k]);
   if (missing.length) return fail("Please complete all required fields.", 400, { fields: missing });
@@ -40,7 +39,7 @@ export default async (req) => {
   try {
     ({ value: record } = await updateJSON(`entries/${id}`, prev => prev
       ? { ...prev, ...entry, id, updatedAt: now, visits: (prev.visits || 1) + 1 }
-      : { ...entry, id, createdAt: now, updatedAt: now, visits: 1, cardsCreated: 0, cardIds: [], themesUsed: [], userAgent: clean(req.headers.get("user-agent"), 200) }));
+      : { ...entry, id, createdAt: now, updatedAt: now, visits: 1, cardsCreated: 0, themesUsed: [] }));
   } catch { return fail("Lots of guests right now. Please try again.", 503); }
 
   return json({
@@ -52,4 +51,8 @@ export default async (req) => {
     returning: Boolean(existingId)
   });
 };
-export const config = { path: "/api/register", method: ["POST"] };
+export const config = {
+  path: "/api/register", method: ["POST"],
+  // Per-device-IP limit. Generous because guests on venue Wi-Fi share one IP.
+  rateLimit: { windowLimit: 120, windowSize: 60, aggregateBy: ["ip", "domain"] }
+};

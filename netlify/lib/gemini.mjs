@@ -1,4 +1,5 @@
 // Calls the Gemini image model with the guest's selfie + a festive theme prompt.
+// Nothing sent or returned here is stored or logged: the image only passes through.
 
 export class GeminiError extends Error {
   constructor(message, status, kind) { super(message); this.status = status; this.kind = kind; }
@@ -9,7 +10,7 @@ async function callOnce({ key, base, model, prompt, imageB64, mimeType, aspectRa
   const timer = setTimeout(() => ctrl.abort(), timeoutMs);
   try {
     const body = {
-      contents: [{ role: "user", parts: [ { text: prompt }, { inline_data: { mime_type: mimeType, data: imageB64 } } ] }],
+      contents: [{ role: "user", parts: imageB64 ? [{ text: prompt }, { inline_data: { mime_type: mimeType, data: imageB64 } }] : [{ text: prompt }] }],
       generationConfig: { responseModalities: ["TEXT", "IMAGE"] }
     };
     if (aspectRatio) body.generationConfig.imageConfig = { aspectRatio };

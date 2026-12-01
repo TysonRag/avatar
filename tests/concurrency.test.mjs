@@ -52,7 +52,7 @@ test("8 simultaneous generates never exceed the 3-postcard limit", async () => {
   assert.equal(rs.filter(r => r.status === 200).length, 3, rs.map(r => r.status).join(","));
   assert.equal(rs.filter(r => r.status === 429).length, 5);
   const e = JSON.parse(data.get(`entries/${g.entryId}`).body);
-  assert.equal(e.cardsCreated, 3); assert.equal(e.cardIds.length, 3); assert.equal(new Set(e.themesUsed).size, 3);
+  assert.equal(e.cardsCreated, 3); assert.equal(new Set(e.themesUsed).size, 3);
 });
 
 test("a failed AI call gives the slot back", async () => {

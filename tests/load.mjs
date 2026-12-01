@@ -38,7 +38,7 @@ async function guest(i) {
     await Promise.all(["/", "/assets/app.js", "/assets/card.js", "/assets/common.js", "/assets/styles.css", "/assets/alviva-logo.png"].map(p => call("static", p)));
     await call("config", "/api/config");
     await sleep(15_000 + Math.random() * 20_000); // filling in the form
-    const reg = await post("register", "/api/register", { firstName: "Load", lastName: `T${i}`, email: `load${i}.${Date.now()}@example.com`, mobile: "+27 82 000 0000", company: "LoadCo", popiaConsent: true, galleryConsent: Math.random() < .6 });
+    const reg = await post("register", "/api/register", { firstName: "Load", lastName: `T${i}`, email: `load${i}.${Date.now()}@example.com`, mobile: "+27 82 000 0000", company: "LoadCo", popiaConsent: true, });
     if (!reg.ok) { outcome.regFailed++; return; }
     await sleep(5_000 + Math.random() * 10_000); // taking the selfie
     const rounds = Math.random() < SECOND_RATE ? 2 : 1;
@@ -46,7 +46,6 @@ async function guest(i) {
       const g = await generateWithRetries(reg.data);
       if (!g.ok) { outcome.fallbackOffered++; break; }
       outcome.aiPostcard++;
-      await post("saveCard", "/api/cards", { entryId: reg.data.entryId, token: reg.data.token, cardId: g.data.cardId, image: "data:image/jpeg;base64," + Buffer.alloc(350_000, 3).toString("base64"), themeName: g.data.theme.name });
       await sleep(5_000);
     }
   } finally { active--; done++; }
@@ -54,7 +53,7 @@ async function guest(i) {
 
 const t0 = Date.now();
 let displayOn = true;
-(async () => { while (displayOn) { await call("gallery", "/api/gallery?limit=36"); await sleep(12_000); } })();
+(async () => { while (displayOn) { await call("showcase", "/api/showcase"); await sleep(12_000); } })();
 const progress = setInterval(() => console.log(`t=${Math.round((Date.now() - t0) / 1000)}s started=${Math.min(USERS, started)} active=${active} done=${done} ai=${outcome.aiPostcard} fallback=${outcome.fallbackOffered}`), 15_000);
 let started = 0;
 await Promise.all(Array.from({ length: USERS }, async (_, i) => { await sleep(Math.random() * ARRIVAL_S * 1000); started++; return guest(i); }));

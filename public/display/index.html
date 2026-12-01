@@ -4,12 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Scan for your festive postcard | Impactful</title>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/assets/styles.css">
 <style>
   body{overflow:hidden}
-  .screen{position:relative;z-index:1;height:100vh;box-sizing:border-box;overflow:hidden;display:grid;grid-template-columns:minmax(380px,34%) 1fr;gap:3vw;padding:3.5vh 3vw;color:#fff}
+  .screen{position:relative;z-index:1;height:100vh;box-sizing:border-box;overflow:hidden;display:grid;grid-template-columns:minmax(380px,34%) minmax(0,1fr);gap:3vw;padding:5vh 3vw 3.5vh;color:#fff}
   .left{display:flex;flex-direction:column;justify-content:space-between;min-height:0;gap:1.2vh}
   .logos{display:flex;align-items:center;gap:18px}
   .logos{gap:26px}
@@ -27,16 +25,42 @@
   .how b{display:block;color:var(--yellow);font-size:clamp(18px,1.6vw,28px)}
   .counter{font-size:clamp(14px,1.2vw,20px);opacity:.9}
   .counter b{color:var(--yellow);font-size:clamp(24px,2.6vw,44px);display:block}
-  .wall{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));gap:1.4vw;height:100%;min-height:0}
-  .tile{position:relative;border-radius:18px;overflow:hidden;background:#1f2a62;box-shadow:0 12px 30px rgba(0,0,0,.3);animation:pop .8s ease both;min-height:0}
-  .tile img{width:100%;height:100%;object-fit:contain;display:block} /* show the whole postcard, logos included */
-  .tile.empty{display:grid;place-items:center;font-size:5vw;opacity:.35;border:2px dashed rgba(255,255,255,.25);background:none;box-shadow:none}
-  @keyframes pop{from{opacity:0;transform:scale(.92)}to{opacity:1;transform:none}}
+  /* ---- fairy lights ---- */
+  .lights{position:fixed;top:0;left:0;right:0;height:46px;z-index:2;pointer-events:none}
+  .lights svg{width:100%;height:100%}
+  .bulb{animation:twinkle 2.4s ease-in-out infinite}
+  @keyframes twinkle{0%,100%{opacity:1}50%{opacity:.35}}
+  /* ---- slideshow ---- */
+  .stage{position:relative;min-height:0;min-width:0;display:grid;grid-template-rows:minmax(0,1fr) auto;grid-template-columns:minmax(0,1fr);gap:2vh}
+  .frame{position:relative;min-height:0;border-radius:28px;overflow:hidden;background:#141c4a;box-shadow:0 30px 80px rgba(0,0,0,.45)}
+  .slide{position:absolute;inset:0;opacity:0;transition:opacity 1.6s ease}
+  .slide.on{opacity:1}
+  .slide .bg{position:absolute;inset:-40px;background-size:cover;background-position:center;filter:blur(38px) brightness(.55) saturate(1.2);transform:scale(1.1)}
+  .slide .pc{position:absolute;top:50%;left:50%;height:92%;aspect-ratio:4/5;transform:translate(-50%,-50%);border-radius:18px;box-shadow:0 20px 60px rgba(0,0,0,.55);overflow:hidden}
+  .slide .pc img{width:100%;height:100%;display:block}
+  .slide.on .pc img{animation:kenburns 9s ease-out both}
+  @keyframes kenburns{from{transform:scale(1.06)}to{transform:scale(1)}}
+  .tag{position:absolute;left:24px;top:22px;background:rgba(15,21,56,.8);border:1px solid rgba(255,204,0,.5);color:#fff;font-weight:700;padding:8px 16px;border-radius:999px;font-size:clamp(12px,1vw,18px);backdrop-filter:blur(6px)}
+  .tag b{color:var(--yellow)}
+  .placeholder{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:4vw}
+  .placeholder .big{font-size:clamp(60px,9vw,160px);animation:bob 3s ease-in-out infinite}
+  .placeholder h2{font-size:clamp(22px,2.4vw,44px);margin:2vh 0 1vh}
+  .placeholder p{opacity:.85;font-size:clamp(14px,1.2vw,22px);margin:0}
+  @keyframes bob{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-14px) rotate(3deg)}}
+  .dots{display:flex;gap:8px;justify-content:center}
+  .dots i{width:10px;height:10px;border-radius:50%;background:rgba(255,255,255,.3);transition:all .4s}
+  .dots i.on{background:var(--yellow);width:28px;border-radius:6px}
+  .ticker{max-width:100%;overflow:hidden;white-space:nowrap;border-top:1px solid rgba(255,255,255,.15);padding-top:1.4vh;font-weight:700;font-size:clamp(12px,1vw,18px);color:#dfe6ff;mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent)}
+  .ticker span{display:inline-block;padding-left:100%;animation:scroll 60s linear infinite}
+  .ticker em{font-style:normal;color:var(--yellow);margin:0 18px}
+  @keyframes scroll{to{transform:translateX(-100%)}}
+  @media (prefers-reduced-motion:reduce){.slide.on .pc img,.ticker span,.bulb,.placeholder .big{animation:none}}
   @media (orientation:portrait){.screen{grid-template-columns:1fr;grid-template-rows:auto 1fr}.qrbox{width:min(60vw,32vh)}.how{display:none}}
 </style>
 </head>
 <body>
 <canvas id="snow"></canvas>
+<div class="lights" id="lights"></div>
 <div class="screen">
   <section class="left">
     <div class="logos">
@@ -52,56 +76,19 @@
     <div class="how"><div><b>1</b>Add your details</div><div><b>2</b>Snap a selfie</div><div><b>3</b>Download &amp; share</div></div>
     <div class="counter"><b id="total">0</b>festive postcards created</div>
   </section>
-  <section class="wall" id="wall"></section>
+  <section class="stage">
+    <div class="frame" id="frame">
+      <div class="placeholder" id="placeholder"><div><div class="big">🎄</div><h2>Festive postcards coming right up</h2><p>Scan the code, snap a selfie and get your own one-of-a-kind postcard.</p></div></div>
+    </div>
+    <div>
+      <div class="dots" id="dots"></div>
+      <div class="ticker"><span id="ticker"></span></div>
+    </div>
+  </section>
 </div>
 <script src="/assets/qrcode.js"></script>
 <script src="/assets/common.js"></script>
-<script>
-(async function(){
-  FX.snow(140); FX.mountLogos();
-  const params = new URLSearchParams(location.search);
-  const cfg = (await FX.api("/api/config")).data || {};
-  if (cfg.eventName) document.getElementById("eventName").textContent = cfg.eventName;
-  const target = params.get("url") || cfg.publicUrl || (location.origin + "/");
-  try { // never let a QR problem stop the postcard wall
-    const qr = qrcode(0, "M"); qr.addData(target); qr.make();
-    document.getElementById("qr").innerHTML = qr.createSvgTag(8, 0);
-  } catch (e) { document.getElementById("qr").textContent = target; console.error("QR failed", e); }
-
-  const wall = document.getElementById("wall");
-  const SLOTS = 9; let shown = [], pool = [], cursor = 0;
-  function render() {
-    wall.innerHTML = "";
-    for (let i = 0; i < SLOTS; i++) {
-      const item = shown[i];
-      const d = document.createElement("div");
-      if (item) { d.className = "tile"; d.innerHTML = `<img src="${FX.esc(item.url)}" alt="Festive postcard">`; }
-      else { d.className = "tile empty"; d.textContent = ["🎄","⭐","🎁"][i % 3]; }
-      wall.appendChild(d);
-    }
-  }
-  async function refresh() {
-    const r = await FX.api("/api/gallery?limit=36");
-    if (!r.ok) return;
-    document.getElementById("total").textContent = r.data.total;
-    const fresh = r.data.items.filter(x => !pool.some(p => p.id === x.id));
-    pool = r.data.items;
-    if (fresh.length) { shown = [...fresh, ...shown.filter(s => pool.some(p => p.id === s.id))].slice(0, SLOTS); render(); }
-    else if (!shown.length) render();
-  }
-  // Rotate older cards through the wall so it keeps moving
-  setInterval(() => {
-    if (pool.length <= SLOTS) return;
-    cursor = (cursor + 1) % pool.length;
-    const next = pool[cursor];
-    if (shown.some(s => s.id === next.id)) return;
-    const slot = Math.floor(Math.random() * SLOTS);
-    shown[slot] = next;
-    const tile = wall.children[slot];
-    if (tile) { tile.className = "tile"; tile.innerHTML = `<img src="${FX.esc(next.url)}" alt="Festive postcard">`; tile.style.animation = "none"; tile.offsetHeight; tile.style.animation = ""; }
-  }, 6000);
-  render(); refresh(); setInterval(refresh, 12000);
-})();
-</script>
+<script src="/assets/card.js"></script>
+<script src="/assets/display.js"></script>
 </body>
 </html>

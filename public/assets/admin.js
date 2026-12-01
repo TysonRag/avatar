@@ -19,14 +19,13 @@
     const r = await FX.api("/api/admin/login", { method: "POST", body: { username: $("u").value, password: $("p").value } });
     if (!r.ok) return msg($("loginErr"), r.data.error || "Sign in failed", "error");
     token = r.data.token; sessionStorage.setItem("fx.admin", token);
-    sessionStorage.setItem("fx.defaultpw", r.data.defaultPassword ? "1" : "");
     start();
   });
 
   document.querySelectorAll("#tabs button").forEach(b => b.onclick = () => {
     document.querySelectorAll("#tabs button").forEach(x => x.classList.toggle("active", x === b));
     document.querySelectorAll(".tab").forEach(t => t.classList.toggle("hidden", t.id !== "tab-" + b.dataset.tab));
-    ({ dash: loadDash, entries: loadEntries, cards: loadCards, logos: loadLogos })[b.dataset.tab]?.();
+    ({ dash: loadDash, entries: loadEntries, logos: loadLogos })[b.dataset.tab]?.();
   });
 
   async function loadSettings() {
@@ -35,7 +34,7 @@
     settings = r.data.settings; themes = r.data.themes;
     $("sModel").value = settings.model; $("sRatio").value = settings.aspectRatio;
     $("sEvent").value = settings.eventName; $("sMsg").value = settings.cardMessage; $("sMax").value = settings.maxPerGuest;
-    $("sUrl").value = settings.publicUrl; $("sContact").value = settings.privacyContact; $("sGallery").checked = settings.galleryEnabled;
+    $("sUrl").value = settings.publicUrl; $("sContact").value = settings.privacyContact;
     $("keyHint").textContent = settings.geminiKeyHint
       ? `Using your saved key ${settings.geminiKeyHint}, straight to Google. Stored on the server only, never sent to guests' phones.`
       : settings.geminiSource === "netlify-ai-gateway"
@@ -45,7 +44,7 @@
   }
 
   $("saveSettings").onclick = async () => {
-    const body = { model: $("sModel").value.trim(), aspectRatio: $("sRatio").value, eventName: $("sEvent").value, cardMessage: $("sMsg").value, maxPerGuest: Number($("sMax").value), publicUrl: $("sUrl").value.trim(), privacyContact: $("sContact").value.trim(), galleryEnabled: $("sGallery").checked };
+    const body = { model: $("sModel").value.trim(), aspectRatio: $("sRatio").value, eventName: $("sEvent").value, cardMessage: $("sMsg").value, maxPerGuest: Number($("sMax").value), publicUrl: $("sUrl").value.trim(), privacyContact: $("sContact").value.trim() };
     if ($("sKey").value.trim()) body.geminiKey = $("sKey").value.trim();
     const r = await call("settings", { method: "POST", body });
     $("saveMsg").textContent = r.ok ? "✓ Saved" : (r.data.error || "Save failed");
@@ -68,16 +67,15 @@
     const r = await call("stats");
     if (r.ok) {
       const d = r.data;
-      $("kpis").innerHTML = [["Guests registered", d.entries], ["AI postcards created", d.generated], ["Postcards saved", d.saved], ["On display wall", d.onWall], ["Failed attempts", d.failed]]
+      $("kpis").innerHTML = [["Guests registered", d.entries], ["AI postcards created", d.generated], ["Failed attempts", d.failed], ["Slideshow images", `${d.showcase} / 10`]]
         .map(([l, v]) => `<div class="kpi"><b>${v}</b><span>${l}</span></div>`).join("");
     }
     if (!settings) await loadSettings();
     const checks = [
-      [Boolean(settings?.geminiKeyHint || settings?.geminiKeyFromEnv), "Gemini API key saved"],
+      [Boolean(settings?.geminiKeyHint), settings?.geminiKeyHint ? "Your own Gemini key saved" : "No own Gemini key: using Netlify's built-in AI (fine for a demo, too limited for a big event)"],
       [(settings?.enabledThemes || []).length >= 10, `${(settings?.enabledThemes || []).length} postcard themes switched on`],
       [Boolean(await FX.loadLogo("alviva")), "Alviva logo in place"],
       [Boolean(await FX.loadLogo("impactful")), "Impactful logo in place"],
-      [sessionStorage.getItem("fx.defaultpw") !== "1", "Admin password changed from the default"],
       [Boolean(settings?.privacyContact), "Privacy contact added"]
     ];
     $("checks").innerHTML = checks.map(([ok, t]) => `<li>${ok ? "✅" : "⚠️"} ${esc(t)}</li>`).join("");
@@ -91,7 +89,7 @@
   function renderEntries() {
     const q = $("search").value.toLowerCase();
     const rows = entries.filter(e => !q || [e.firstName, e.lastName, e.email, e.company, e.mobile].join(" ").toLowerCase().includes(q));
-    $("entryRows").innerHTML = rows.map(e => `<tr><td>${esc(new Date(e.createdAt).toLocaleString())}</td><td>${esc(e.firstName)} ${esc(e.lastName)}</td><td>${esc(e.email)}</td><td>${esc(e.mobile)}</td><td>${esc(e.company)}</td><td>${esc(e.jobTitle)}</td><td>${e.marketingOptIn ? '<span class="badge">Yes</span>' : '<span class="badge no">No</span>'}</td><td>${e.galleryConsent ? '<span class="badge">Yes</span>' : '<span class="badge no">No</span>'}</td><td>${e.cardsCreated || 0}</td></tr>`).join("") || `<tr><td colspan="9" class="note">No guests yet.</td></tr>`;
+    $("entryRows").innerHTML = rows.map(e => `<tr><td>${esc(new Date(e.createdAt).toLocaleString())}</td><td>${esc(e.firstName)} ${esc(e.lastName)}</td><td>${esc(e.email)}</td><td>${esc(e.mobile)}</td><td>${esc(e.company)}</td><td>${esc(e.jobTitle)}</td><td>${e.marketingOptIn ? '<span class="badge">Yes</span>' : '<span class="badge no">No</span>'}</td><td>${e.cardsCreated || 0}</td></tr>`).join("") || `<tr><td colspan="8" class="note">No guests yet.</td></tr>`;
   }
   async function loadEntries() { const r = await call("entries"); if (r.ok) { entries = r.data.entries; renderEntries(); } }
   $("search").oninput = renderEntries; $("reloadEntries").onclick = loadEntries;
@@ -100,18 +98,6 @@
     if (!res.ok) return alert("Export failed");
     const blob = await res.blob(); const a = document.createElement("a");
     a.href = URL.createObjectURL(blob); a.download = `festive-postcard-leads-${new Date().toISOString().slice(0, 10)}.csv`; a.click();
-  };
-
-  async function loadCards() {
-    const r = await call("cards");
-    if (!r.ok) return;
-    $("cardGrid").innerHTML = r.data.cards.map(c => `<figure><img loading="lazy" src="/api/cards/${esc(c.id)}" alt=""><figcaption><b>${esc(c.firstName || "")}</b> · ${esc(c.company || "")}<br>${esc(c.theme || "")}<br>${c.onWall ? '<span class="badge">On wall</span>' : '<span class="badge no">Not on wall</span>'}<div class="row" style="margin-top:6px">${c.onWall ? `<button class="btn small ghost" data-hide="${esc(c.id)}">Hide</button>` : ""}<button class="btn small danger" data-del="${esc(c.id)}">Delete</button></div></figcaption></figure>`).join("") || '<p class="note">No postcards yet.</p>';
-  }
-  $("reloadCards").onclick = loadCards;
-  $("cardGrid").onclick = async (e) => {
-    const hide = e.target.dataset.hide, del = e.target.dataset.del;
-    if (hide) { await call("card-hide", { method: "POST", body: { id: hide } }); loadCards(); }
-    if (del && confirm("Delete this postcard permanently?")) { await call("card-delete", { method: "POST", body: { id: del } }); loadCards(); }
   };
 
   async function loadLogos() {
@@ -129,13 +115,13 @@
   });
   document.querySelectorAll("[data-remove]").forEach(b => b.onclick = async () => { await call("upload-asset", { method: "POST", body: { name: b.dataset.remove, remove: true } }); loadLogos(); });
 
-  $("purgeImages").onclick = async () => {
-    if (!confirm("Delete ALL postcards? Guest details are kept.")) return;
-    const r = await call("purge-images", { method: "POST", body: {} });
-    msg($("dataMsg"), r.ok ? `✓ Deleted ${r.data.deleted} items.` : r.data.error, r.ok ? "info" : "error");
+  $("resetShowcase").onclick = async () => {
+    if (!confirm("Replace the display slideshow images with a new set? This uses some AI credits.")) return;
+    const r = await call("showcase-reset", { method: "POST", body: {} });
+    msg($("dataMsg"), r.ok ? "✓ Cleared. Open the display screen and new images will appear over the next few minutes." : r.data.error, r.ok ? "info" : "error");
   };
   $("purgeAll").onclick = async () => {
-    const c = prompt("This permanently deletes every guest record and postcard. Type DELETE to confirm.");
+    const c = prompt("This permanently deletes every guest record. Type DELETE to confirm.");
     if (c !== "DELETE") return;
     const r = await call("purge-all", { method: "POST", body: { confirm: "DELETE" } });
     msg($("dataMsg"), r.ok ? `✓ Deleted ${r.data.deleted} items.` : r.data.error, r.ok ? "info" : "error");
@@ -143,7 +129,6 @@
 
   async function start() {
     $("loginView").classList.add("hidden"); $("appView").classList.remove("hidden");
-    $("pwWarn").classList.toggle("hidden", sessionStorage.getItem("fx.defaultpw") !== "1");
     await loadSettings(); loadDash();
   }
   if (token) start();

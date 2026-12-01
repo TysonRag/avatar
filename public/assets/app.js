@@ -3,7 +3,7 @@
   const $ = (id) => document.getElementById(id);
   const SKEY = "fx.session.v1";
   const kiosk = new URLSearchParams(location.search).has("kiosk");
-  let cfg = { eventName: "", cardMessage: "Wishing you a joyful festive season", maxPerGuest: 3, themeCount: 12, galleryEnabled: true };
+  let cfg = { eventName: "", cardMessage: "Wishing you a joyful festive season", maxPerGuest: 3, themeCount: 12 };
   let session = JSON.parse(localStorage.getItem(SKEY) || "null");
   let selfie = null, result = null;
 
@@ -35,6 +35,8 @@
   }
 
   function resetAll() {
+    // Wipe the previous guest's selfie and postcard from memory (shared kiosk devices)
+    const img = $("resultImg"); if (img.src.startsWith("blob:")) URL.revokeObjectURL(img.src); img.removeAttribute("src");
     session = null; selfie = null; result = null; save();
     $("detailsForm").reset(); $("preview").innerHTML = "📸"; $("generateBtn").disabled = true;
     err("detailsError"); err("selfieError");
@@ -48,7 +50,7 @@
     const body = {
       firstName: f.firstName.value, lastName: f.lastName.value, email: f.email.value, mobile: f.mobile.value,
       company: f.company.value, jobTitle: f.jobTitle.value, website: f.website.value,
-      popiaConsent: $("popiaConsent").checked, marketingOptIn: $("marketingOptIn").checked, galleryConsent: $("galleryConsent").checked
+      popiaConsent: $("popiaConsent").checked, marketingOptIn: $("marketingOptIn").checked
     };
     document.querySelectorAll(".field").forEach(x => x.classList.remove("invalid"));
     $("popiaWrap").classList.remove("invalid");
@@ -121,8 +123,7 @@
         const card = await composeCard({ photo: r.data.image, greeting: r.data.theme.greeting, message: cfg.cardMessage, eventName: cfg.eventName, themeName: r.data.theme.name });
         result = { ...card, cardId: r.data.cardId, theme: r.data.theme.name };
         stopProgress(); showResult();
-        FX.api("/api/cards", { method: "POST", body: { entryId: session.entryId, token: session.token, cardId: r.data.cardId, image: card.dataUrl, themeName: r.data.theme.name }, timeout: 45000 })
-          .then(s => { if (s.ok) result.shareUrl = location.origin + s.data.url; });
+        // Privacy: the finished postcard stays on this phone. It is never uploaded or stored.
       } catch (e) { stopProgress(); showFallback("We couldn't finish your postcard design."); }
       return;
     }
@@ -166,13 +167,13 @@
     const text = `My festive postcard from ${cfg.eventName || "the event"} 🎄`;
     try {
       if (navigator.canShare?.({ files: [file] })) await navigator.share({ files: [file], title: "My festive postcard", text });
-      else if (result.shareUrl) await navigator.share({ title: "My festive postcard", text, url: result.shareUrl });
       else $("downloadBtn").click();
     } catch {}
   });
   $("againBtn").addEventListener("click", () => { if ((session?.remaining ?? 0) > 0) { selfie ? generate() : show("selfie"); } });
 
   // ---------- Init ----------
+  document.querySelectorAll("[data-close]").forEach(el => el.addEventListener("click", () => el.closest("dialog").close()));
   document.querySelectorAll("[data-open]").forEach(el => el.addEventListener("click", (e) => { e.preventDefault(); $(el.dataset.open).showModal(); }));
   FX.snow(); FX.mountLogos();
   FX.api("/api/config").then(r => {
@@ -180,7 +181,6 @@
     cfg = { ...cfg, ...r.data };
     if (cfg.eventName) { $("eventName").textContent = cfg.eventName; $("eventFooter").textContent = cfg.eventName; }
     $("themeCount").textContent = cfg.themeCount;
-    if (!cfg.galleryEnabled) $("galleryWrap").classList.add("hidden");
     if (cfg.privacyContact) $("privacyContact").textContent = ` by contacting ${cfg.privacyContact}`;
     updateRemaining();
   });

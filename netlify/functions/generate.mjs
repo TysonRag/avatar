@@ -53,12 +53,9 @@ export default async (req) => {
       key, base, model: settings.model, prompt: buildPrompt(theme),
       imageB64: m[2], mimeType: m[1], aspectRatio: settings.aspectRatio
     });
+    // The postcard image is returned to the guest's phone only. It is never stored.
     const cardId = newId(10);
-    const { value: fresh } = await updateJSON(entryKey, cur => ({
-      ...(cur || entry),
-      cardIds: [...((cur || entry).cardIds || []), cardId],
-      lastCardAt: new Date().toISOString()
-    }));
+    const { value: fresh } = await updateJSON(entryKey, cur => ({ ...(cur || entry), lastCardAt: new Date().toISOString() }));
     await s.setJSON(`stats/gen/${cardId}`, { t: Date.now(), theme: theme.id, ok: true });
 
     return json({
@@ -83,4 +80,8 @@ export default async (req) => {
     return fail(FRIENDLY[kind] || FRIENDLY.request, status, { code: kind, retryable: ["busy", "unavailable", "timeout"].includes(kind) });
   }
 };
-export const config = { path: "/api/generate", method: ["POST"] };
+export const config = {
+  path: "/api/generate", method: ["POST"],
+  // Caps AI spend from any one IP. Each guest is also limited per email (maxPerGuest).
+  rateLimit: { windowLimit: 60, windowSize: 60, aggregateBy: ["ip", "domain"] }
+};
