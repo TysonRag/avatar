@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Admin | Festive Selfie Postcards</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/styles.css">
+<style>
+  body{background:var(--bg)}
+  .shell{max-width:1180px;margin:0 auto;padding:20px}
+  .head{background:var(--navy);color:#fff;border-radius:18px;padding:16px 20px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background-image:linear-gradient(110deg,var(--navy),var(--blue))}
+  .head h1{margin:0;font-size:20px}.head h1 span{color:var(--yellow)}
+  .tabs{display:flex;gap:6px;flex-wrap:wrap;margin:16px 0}
+  .tabs button{border:0;background:#fff;color:var(--navy);font:inherit;font-weight:700;padding:10px 14px;border-radius:12px;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.05)}
+  .tabs button.active{background:var(--teal);color:#fff}
+  .panel{background:#fff;border-radius:18px;padding:20px;box-shadow:0 4px 16px rgba(20,30,70,.07)}
+  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:16px}
+  .kpi{background:#fff;border-radius:16px;padding:16px;border-top:5px solid var(--teal);box-shadow:0 4px 16px rgba(20,30,70,.07)}
+  .kpi b{display:block;font-size:30px;color:var(--navy)}.kpi span{color:var(--muted);font-size:13px;font-weight:600}
+  .kpi:nth-child(2){border-color:var(--blue)}.kpi:nth-child(3){border-color:var(--yellow)}.kpi:nth-child(4){border-color:var(--navy)}.kpi:nth-child(5){border-color:var(--danger)}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{color:var(--navy);font-size:12px;text-transform:uppercase;letter-spacing:.5px;position:sticky;top:0;background:#fff}
+  .tablewrap{max-height:62vh;overflow:auto}
+  .themes{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+  .themes label{display:flex;gap:10px;align-items:flex-start;border:1.5px solid var(--line);border-radius:12px;padding:12px;cursor:pointer}
+  .themes small{display:block;color:var(--muted)}
+  .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px}
+  .cards figure{margin:0;background:#f8f9fd;border-radius:12px;overflow:hidden;border:1px solid var(--line)}
+  .cards img{width:100%;aspect-ratio:4/5;object-fit:cover;display:block}
+  .cards figcaption{padding:8px;font-size:12px}
+  .badge{display:inline-block;font-size:11px;font-weight:700;padding:2px 8px;border-radius:99px;background:#e8f6f5;color:#0b5f5a}
+  .badge.no{background:#eef1f9;color:var(--muted)}
+  .logo-slot{display:flex;gap:14px;align-items:center;border:1.5px dashed var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+  .logo-slot .prev{width:220px;height:96px;border-radius:10px;background:linear-gradient(120deg,#3459a4,#283572);color:#fff;font-size:12px;display:grid;place-items:center;overflow:hidden}
+  .logo-slot .prev img{max-width:90%;max-height:80px}
+  .qrmini{width:180px;height:180px;background:#fff;border:6px solid var(--yellow);border-radius:14px;padding:8px}
+  .login{max-width:400px;margin:10vh auto}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:16px}@media(max-width:800px){.two{grid-template-columns:1fr}}
+  .note{font-size:13px;color:var(--muted);line-height:1.5}
+</style>
+</head>
+<body>
+<div class="shell">
+  <!-- LOGIN -->
+  <section class="card login" id="loginView">
+    <h2>🎄 Admin sign in</h2>
+    <p class="sub">Festive Selfie Postcards control panel</p>
+    <form id="loginForm">
+      <div class="field"><label for="u">Username</label><input id="u" autocomplete="username" required></div>
+      <div class="field"><label for="p">Password</label><input id="p" type="password" autocomplete="current-password" required></div>
+      <div class="msg error hidden" id="loginErr"></div>
+      <button class="btn primary block">Sign in</button>
+    </form>
+  </section>
+
+  <!-- APP -->
+  <div id="appView" class="hidden">
+    <div class="head">
+      <h1>🎄 Festive Selfie Postcards <span>Admin</span></h1>
+      <div class="row" style="flex:0">
+        <a class="btn small gold" href="/display/" target="_blank">Open display screen</a>
+        <a class="btn small ghost" href="/" target="_blank">Open guest page</a>
+        <button class="btn small ghost" id="logout">Sign out</button>
+      </div>
+    </div>
+    <div class="msg error hidden" id="pwWarn" style="margin-top:12px">You're using the default admin / admin login. Set ADMIN_USERNAME and ADMIN_PASSWORD in your Netlify environment variables before the event.</div>
+    <nav class="tabs" id="tabs">
+      <button data-tab="dash" class="active">Dashboard</button>
+      <button data-tab="settings">AI &amp; event settings</button>
+      <button data-tab="themes">Postcard themes</button>
+      <button data-tab="logos">Logos</button>
+      <button data-tab="entries">Guest details</button>
+      <button data-tab="cards">Postcards</button>
+      <button data-tab="data">Data &amp; privacy</button>
+    </nav>
+
+    <section class="tab" id="tab-dash">
+      <div class="kpis" id="kpis"></div>
+      <div class="two">
+        <div class="panel">
+          <h3 style="margin-top:0;color:var(--navy)">Readiness check</h3>
+          <ul id="checks" class="note" style="padding-left:18px"></ul>
+          <button class="btn small ghost" id="refreshDash">Refresh</button>
+        </div>
+        <div class="panel" style="display:flex;gap:16px;align-items:center">
+          <div class="qrmini" id="qrMini"></div>
+          <div class="note"><b style="color:var(--navy)">Guest QR code</b><br><span id="qrUrl"></span><br><br>
+            <button class="btn small primary" id="dlQr">Download QR (SVG)</button></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="tab panel hidden" id="tab-settings">
+      <div class="two">
+        <div>
+          <h3 style="margin-top:0;color:var(--navy)">Gemini AI</h3>
+          <div class="field"><label for="sKey">Gemini API key</label><input id="sKey" type="password" placeholder="Paste a new key to replace the saved one" autocomplete="off"></div>
+          <p class="note" id="keyHint"></p>
+          <div class="field"><label for="sModel">Image model</label><input id="sModel" list="models"><datalist id="models"><option value="gemini-2.5-flash-image"><option value="gemini-3-pro-image-preview"></datalist></div>
+          <div class="field"><label for="sRatio">Aspect ratio sent to Gemini</label><select id="sRatio"><option value="4:5">4:5 (recommended)</option><option value="3:4">3:4</option><option value="1:1">1:1</option><option value="">Model default</option></select></div>
+          <div class="row"><button class="btn small ghost" id="testKey" type="button">Test key</button><button class="btn small ghost" id="clearKey" type="button">Remove saved key</button></div>
+          <div class="msg hidden" id="keyMsg"></div>
+        </div>
+        <div>
+          <h3 style="margin-top:0;color:var(--navy)">Event</h3>
+          <div class="field"><label for="sEvent">Event name (shown on cards and screens)</label><input id="sEvent" maxlength="60"></div>
+          <div class="field"><label for="sMsg">Postcard message</label><input id="sMsg" maxlength="110"></div>
+          <div class="field"><label for="sMax">Postcards per guest</label><input id="sMax" type="number" min="1" max="10"></div>
+          <div class="field"><label for="sUrl">Public guest URL for the QR code (blank = this site)</label><input id="sUrl" placeholder="https://your-site.netlify.app/"></div>
+          <div class="field"><label for="sContact">Privacy contact (shown in the privacy notice)</label><input id="sContact" placeholder="privacy@yourcompany.co.za"></div>
+          <label class="check"><input type="checkbox" id="sGallery"> Show consented postcards on the display wall</label>
+        </div>
+      </div>
+      <button class="btn primary" id="saveSettings">Save settings</button>
+      <span class="note" id="saveMsg" style="margin-left:10px"></span>
+    </section>
+
+    <section class="tab panel hidden" id="tab-themes">
+      <p class="note">Each guest gets a random theme from those switched on, and never the same one twice.</p>
+      <div class="themes" id="themeList"></div><br>
+      <button class="btn primary" id="saveThemes">Save themes</button> <span class="note" id="themeMsg"></span>
+    </section>
+
+    <section class="tab panel hidden" id="tab-logos">
+      <p class="note">Both logos are already built in, in versions made for the dark festive design (Alviva light wordmark, Impactful reversed to white). Only upload here if you want to replace them, and use a light or white logo on a transparent background so it reads on navy. Remove an upload to go back to the built-in logo.</p>
+      <div class="logo-slot"><div class="prev" id="prev-alviva"></div><div><b>Alviva Holdings logo</b><br><input type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" data-asset="alviva"><br><button class="btn link" data-remove="alviva">Remove</button></div></div>
+      <div class="logo-slot"><div class="prev" id="prev-impactful"></div><div><b>Impactful logo</b><br><input type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" data-asset="impactful"><br><button class="btn link" data-remove="impactful">Remove</button></div></div>
+      <p class="note">Built-in files: <code>public/assets/alviva-logo.png</code> and <code>public/assets/impactful-logo.svg</code> (full-colour original kept as <code>impactful-logo-colour.svg</code>).</p>
+    </section>
+
+    <section class="tab panel hidden" id="tab-entries">
+      <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:10px">
+        <input id="search" placeholder="Search name, email, company…" style="flex:1;max-width:360px;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;font:inherit">
+        <div class="row" style="flex:0"><button class="btn small ghost" id="reloadEntries">Refresh</button><button class="btn small primary" id="exportCsv">Export CSV</button></div>
+      </div>
+      <div class="tablewrap"><table><thead><tr><th>When</th><th>Name</th><th>Email</th><th>Mobile</th><th>Company</th><th>Title</th><th>Marketing</th><th>Wall</th><th>Cards</th></tr></thead><tbody id="entryRows"></tbody></table></div>
+    </section>
+
+    <section class="tab panel hidden" id="tab-cards">
+      <div class="row" style="justify-content:space-between;margin-bottom:10px"><span class="note">Hide a postcard to remove it from the display wall. Delete removes it completely.</span><button class="btn small ghost" id="reloadCards" style="flex:0">Refresh</button></div>
+      <div class="cards" id="cardGrid"></div>
+    </section>
+
+    <section class="tab panel hidden" id="tab-data">
+      <h3 style="margin-top:0;color:var(--navy)">After the event</h3>
+      <p class="note">Export the guest list first, then clear data in line with your POPIA retention commitment (the privacy notice promises postcards are removed within 30 days).</p>
+      <div class="row" style="max-width:640px">
+        <button class="btn ghost" id="purgeImages">Delete all postcards</button>
+        <button class="btn danger" id="purgeAll">Delete everything (guests + postcards)</button>
+      </div>
+      <div class="msg hidden" id="dataMsg"></div>
+    </section>
+  </div>
+</div>
+<script src="/assets/qrcode.js"></script>
+<script src="/assets/common.js"></script>
+<script src="/assets/admin.js"></script>
+</body>
+</html>

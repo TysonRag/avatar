@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scan for your festive postcard | Impactful</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/styles.css">
+<style>
+  body{overflow:hidden}
+  .screen{position:relative;z-index:1;height:100vh;box-sizing:border-box;overflow:hidden;display:grid;grid-template-columns:minmax(380px,34%) 1fr;gap:3vw;padding:3.5vh 3vw;color:#fff}
+  .left{display:flex;flex-direction:column;justify-content:space-between;min-height:0;gap:1.2vh}
+  .logos{display:flex;align-items:center;gap:18px}
+  .logos{gap:26px}
+  .logos .logo-pill{padding-left:26px}
+  .logos .logo-pill img{height:68px;max-width:240px}
+  .logos .brand img{height:56px;max-width:260px}
+  h1{font-size:clamp(28px,min(3.6vw,6vh),64px);line-height:1.05;margin:2vh 0 1vh;font-weight:800}
+  h1 span{color:var(--yellow)}
+  .lead{font-size:clamp(14px,1.3vw,22px);opacity:.9;margin:0}
+  .qrbox{background:#fff;border-radius:28px;padding:22px;box-shadow:var(--shadow);width:min(100%,30vw,38vh);aspect-ratio:1/1;display:grid;place-items:center;position:relative;border:8px solid var(--yellow)}
+  .qrbox svg{width:100%;height:100%}
+  .qrlabel{position:absolute;bottom:-22px;left:50%;transform:translateX(-50%);background:var(--teal);color:#fff;font-weight:800;padding:8px 22px;border-radius:99px;font-size:clamp(14px,1.2vw,20px);white-space:nowrap}
+  .how{display:flex;gap:14px;margin-top:4vh}
+  .how div{flex:1;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.15);border-radius:16px;padding:12px;font-size:clamp(12px,1vw,17px);font-weight:600}
+  .how b{display:block;color:var(--yellow);font-size:clamp(18px,1.6vw,28px)}
+  .counter{font-size:clamp(14px,1.2vw,20px);opacity:.9}
+  .counter b{color:var(--yellow);font-size:clamp(24px,2.6vw,44px);display:block}
+  .wall{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));gap:1.4vw;height:100%;min-height:0}
+  .tile{position:relative;border-radius:18px;overflow:hidden;background:#1f2a62;box-shadow:0 12px 30px rgba(0,0,0,.3);animation:pop .8s ease both;min-height:0}
+  .tile img{width:100%;height:100%;object-fit:contain;display:block} /* show the whole postcard, logos included */
+  .tile.empty{display:grid;place-items:center;font-size:5vw;opacity:.35;border:2px dashed rgba(255,255,255,.25);background:none;box-shadow:none}
+  @keyframes pop{from{opacity:0;transform:scale(.92)}to{opacity:1;transform:none}}
+  @media (orientation:portrait){.screen{grid-template-columns:1fr;grid-template-rows:auto 1fr}.qrbox{width:min(60vw,32vh)}.how{display:none}}
+</style>
+</head>
+<body>
+<canvas id="snow"></canvas>
+<div class="screen">
+  <section class="left">
+    <div class="logos">
+      <div class="brand" data-logo="impactful"><div class="wordmark" style="font-size:30px">impactful<small>Powered by LRMG</small></div></div>
+      <div class="logo-pill" data-logo="alviva"><div class="wordmark dark">ALVIVA<small>Holdings</small></div></div>
+    </div>
+    <div>
+      <span class="eyebrow" id="eventName" style="display:inline-block;background:rgba(255,204,0,.15);color:var(--yellow);border:1px solid rgba(255,204,0,.4);border-radius:999px;padding:6px 14px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;font-size:clamp(11px,.9vw,15px)">Festive Selfie Postcards</span>
+      <h1>Get your <span>festive selfie postcard</span> 🎄</h1>
+      <p class="lead">Scan the code with your phone camera. It takes less than a minute.</p>
+    </div>
+    <div class="qrbox"><div id="qr" style="width:100%;height:100%"></div><span class="qrlabel">📱 SCAN ME</span></div>
+    <div class="how"><div><b>1</b>Add your details</div><div><b>2</b>Snap a selfie</div><div><b>3</b>Download &amp; share</div></div>
+    <div class="counter"><b id="total">0</b>festive postcards created</div>
+  </section>
+  <section class="wall" id="wall"></section>
+</div>
+<script src="/assets/qrcode.js"></script>
+<script src="/assets/common.js"></script>
+<script>
+(async function(){
+  FX.snow(140); FX.mountLogos();
+  const params = new URLSearchParams(location.search);
+  const cfg = (await FX.api("/api/config")).data || {};
+  if (cfg.eventName) document.getElementById("eventName").textContent = cfg.eventName;
+  const target = params.get("url") || cfg.publicUrl || (location.origin + "/");
+  try { // never let a QR problem stop the postcard wall
+    const qr = qrcode(0, "M"); qr.addData(target); qr.make();
+    document.getElementById("qr").innerHTML = qr.createSvgTag(8, 0);
+  } catch (e) { document.getElementById("qr").textContent = target; console.error("QR failed", e); }
+
+  const wall = document.getElementById("wall");
+  const SLOTS = 9; let shown = [], pool = [], cursor = 0;
+  function render() {
+    wall.innerHTML = "";
+    for (let i = 0; i < SLOTS; i++) {
+      const item = shown[i];
+      const d = document.createElement("div");
+      if (item) { d.className = "tile"; d.innerHTML = `<img src="${FX.esc(item.url)}" alt="Festive postcard">`; }
+      else { d.className = "tile empty"; d.textContent = ["🎄","⭐","🎁"][i % 3]; }
+      wall.appendChild(d);
+    }
+  }
+  async function refresh() {
+    const r = await FX.api("/api/gallery?limit=36");
+    if (!r.ok) return;
+    document.getElementById("total").textContent = r.data.total;
+    const fresh = r.data.items.filter(x => !pool.some(p => p.id === x.id));
+    pool = r.data.items;
+    if (fresh.length) { shown = [...fresh, ...shown.filter(s => pool.some(p => p.id === s.id))].slice(0, SLOTS); render(); }
+    else if (!shown.length) render();
+  }
+  // Rotate older cards through the wall so it keeps moving
+  setInterval(() => {
+    if (pool.length <= SLOTS) return;
+    cursor = (cursor + 1) % pool.length;
+    const next = pool[cursor];
+    if (shown.some(s => s.id === next.id)) return;
+    const slot = Math.floor(Math.random() * SLOTS);
+    shown[slot] = next;
+    const tile = wall.children[slot];
+    if (tile) { tile.className = "tile"; tile.innerHTML = `<img src="${FX.esc(next.url)}" alt="Festive postcard">`; tile.style.animation = "none"; tile.offsetHeight; tile.style.animation = ""; }
+  }, 6000);
+  render(); refresh(); setInterval(refresh, 12000);
+})();
+</script>
+</body>
+</html>

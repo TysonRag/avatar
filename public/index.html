@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Festive Selfie Postcard | Impactful</title>
+<meta name="description" content="Turn your selfie into a festive Christmas postcard.">
+<meta name="theme-color" content="#283572">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/styles.css">
+</head>
+<body>
+<canvas id="snow"></canvas>
+<main class="wrap">
+  <header class="topbar">
+    <div class="brand" data-logo="impactful"><div class="wordmark">impactful<small>Powered by LRMG</small></div></div>
+    <div class="logo-pill" data-logo="alviva"><div class="wordmark dark" style="font-size:16px">ALVIVA<small>Holdings</small></div></div>
+  </header>
+
+  <section class="hero">
+    <span class="eyebrow" id="eventName">Festive Selfie Postcards</span>
+    <h1>Your <span>festive postcard</span>, made in seconds</h1>
+    <p>Snap a selfie and we'll turn it into a one-of-a-kind Christmas postcard to download and share.</p>
+  </section>
+
+  <ol class="steps" id="steps">
+    <li data-step="details" class="active"><b>1</b>Details</li>
+    <li data-step="selfie"><b>2</b>Selfie</li>
+    <li data-step="result"><b>3</b>Postcard</li>
+  </ol>
+
+  <!-- STEP 1: DETAILS -->
+  <section class="card" id="step-details">
+    <h2>Let's get you on the list</h2>
+    <p class="sub">Tell us who you are, then you'll be able to take your selfie.</p>
+    <form id="detailsForm" novalidate autocomplete="on">
+      <div class="grid2">
+        <div class="field"><label for="firstName">First name <i>*</i></label><input id="firstName" name="firstName" autocomplete="given-name" required maxlength="60"></div>
+        <div class="field"><label for="lastName">Surname <i>*</i></label><input id="lastName" name="lastName" autocomplete="family-name" required maxlength="60"></div>
+      </div>
+      <div class="field"><label for="email">Work email <i>*</i></label><input id="email" name="email" type="email" inputmode="email" autocomplete="email" required maxlength="120"></div>
+      <div class="field"><label for="mobile">Mobile number <i>*</i></label><input id="mobile" name="mobile" type="tel" inputmode="tel" autocomplete="tel" placeholder="e.g. 082 123 4567" required maxlength="25"></div>
+      <div class="grid2">
+        <div class="field"><label for="company">Company <i>*</i></label><input id="company" name="company" autocomplete="organization" required maxlength="120"></div>
+        <div class="field"><label for="jobTitle">Job title</label><input id="jobTitle" name="jobTitle" autocomplete="organization-title" maxlength="120"></div>
+      </div>
+      <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <label class="check" id="popiaWrap"><input type="checkbox" id="popiaConsent"> <span>I agree that Impactful may process my details and selfie to create my postcard, as set out in the <a href="#" data-open="privacy">privacy notice</a>. <i style="color:var(--danger);font-style:normal">*</i></span></label>
+      <label class="check"><input type="checkbox" id="marketingOptIn"> <span>Yes, Impactful may contact me about relevant learning and assessment solutions. (Optional)</span></label>
+      <label class="check" id="galleryWrap"><input type="checkbox" id="galleryConsent"> <span>Show my postcard on the event display screen. (Optional)</span></label>
+      <div class="msg error hidden" id="detailsError"></div>
+      <button class="btn primary block" id="detailsBtn" type="submit">Next: take my selfie →</button>
+    </form>
+  </section>
+
+  <!-- STEP 2: SELFIE -->
+  <section class="card hidden" id="step-selfie">
+    <h2 id="selfieTitle">Hi there! Time for your selfie</h2>
+    <p class="sub">We'll pick one of <b id="themeCount">10+</b> festive themes for you at random. 🎄</p>
+    <div class="drop">
+      <div class="preview" id="preview">📸</div>
+      <div class="row">
+        <label class="btn gold" for="cameraInput">📷 Take a selfie</label>
+        <label class="btn ghost" for="fileInput">🖼️ Upload photo</label>
+      </div>
+      <input id="cameraInput" type="file" accept="image/*" capture="user" class="hidden">
+      <input id="fileInput" type="file" accept="image/*" class="hidden">
+    </div>
+    <ul class="tips"><li>Face the camera in good light</li><li>Head and shoulders work best</li><li>Groups of up to 3 people are fine</li></ul>
+    <div class="msg error hidden" id="selfieError"></div>
+    <button class="btn primary block" id="generateBtn" disabled>✨ Create my postcard</button>
+    <p class="hint"><span id="remainingNote"></span> <button class="btn link" id="notYou" type="button">Not you? Start over</button></p>
+  </section>
+
+  <!-- GENERATING -->
+  <section class="card hidden" id="step-generating">
+    <div class="gen">
+      <div class="ornament"><div class="ball"></div></div>
+      <h2>Creating your postcard…</h2>
+      <div class="progress"><span id="bar"></span></div>
+      <p class="status" id="genStatus">Warming up the festive magic</p>
+      <p class="theme-tease">This usually takes 10–25 seconds. Please keep this page open.</p>
+    </div>
+  </section>
+
+  <!-- STEP 3: RESULT -->
+  <section class="card hidden result" id="step-result">
+    <h2>Your festive postcard is ready! 🎁</h2>
+    <img id="resultImg" alt="Your festive postcard">
+    <div class="theme"><span>Theme: <b id="resultTheme"></b></span><span class="pill" id="resultLeft"></span></div>
+    <div class="row">
+      <button class="btn primary" id="downloadBtn">⬇️ Download</button>
+      <button class="btn navy" id="shareBtn">📤 Share</button>
+    </div>
+    <p class="hint" id="iosHint">On iPhone, you can also press and hold the postcard and tap "Save to Photos".</p>
+    <div class="row" style="margin-top:12px">
+      <button class="btn ghost" id="againBtn">🎲 Try another theme</button>
+      <button class="btn ghost" id="newGuestBtn">👋 Next guest</button>
+    </div>
+  </section>
+
+  <!-- FALLBACK -->
+  <section class="card hidden" id="step-fallback">
+    <h2>Our elves need a moment</h2>
+    <p class="sub" id="fallbackMsg">The AI postcard maker is very busy right now.</p>
+    <div class="row">
+      <button class="btn primary" id="retryBtn">🔄 Try again</button>
+      <button class="btn gold" id="classicBtn">🎄 Get a classic postcard now</button>
+    </div>
+  </section>
+
+  <footer class="footer">
+    <button data-open="privacy">Privacy notice</button> · Created by Impactful, powered by LRMG<br>
+    <span id="eventFooter"></span>
+  </footer>
+</main>
+
+<dialog id="privacy">
+  <h3>Privacy notice</h3>
+  <p><b>Who we are.</b> This postcard booth is run by Impactful (powered by LRMG) at the invitation of Alviva Holdings.</p>
+  <p><b>What we collect.</b> Your name, surname, email, mobile number, company and job title, plus the selfie you upload.</p>
+  <p><b>Why.</b> To create your festive postcard and, only if you opt in, to contact you about relevant solutions. If you agree, your postcard may appear on the event display screen.</p>
+  <p><b>Your selfie.</b> Your original selfie is sent securely to Google Gemini only to create your postcard. It is not stored by us. Your finished postcard is kept until the event data is cleared after the event (within 30 days).</p>
+  <p><b>Your rights.</b> Under POPIA you may ask to see, correct or delete your details at any time<span id="privacyContact"></span>.</p>
+  <button class="btn primary" onclick="this.closest('dialog').close()" type="button">Close</button>
+</dialog>
+
+<script src="/assets/common.js"></script>
+<script src="/assets/card.js"></script>
+<script src="/assets/app.js"></script>
+</body>
+</html>
