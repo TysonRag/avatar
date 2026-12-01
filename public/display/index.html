@@ -8,12 +8,15 @@
 <style>
   body{overflow:hidden}
   .screen{position:relative;z-index:1;height:100vh;box-sizing:border-box;overflow:hidden;display:grid;grid-template-columns:minmax(380px,34%) minmax(0,1fr);gap:3vw;padding:5vh 3vw 3.5vh;color:#fff}
-  .left{display:flex;flex-direction:column;justify-content:space-between;min-height:0;gap:1.2vh}
+  .left{display:flex;flex-direction:column;justify-content:space-between;min-height:0;min-width:0;gap:1.2vh;overflow:hidden}
   .logos{display:flex;align-items:center;gap:18px}
   .logos{gap:26px}
   .logos .logo-pill{padding-left:26px}
-  .logos .logo-pill img{height:68px;max-width:240px}
-  .logos .brand img{height:56px;max-width:260px}
+  /* logos scale with the screen and never spill into the slideshow */
+  .logos{max-width:100%;min-width:0}
+  .logos > div{min-width:0;flex:0 1 auto}
+  .logos .logo-pill img{height:clamp(32px,min(4.2vw,7vh),68px);width:auto;max-width:100%;object-fit:contain}
+  .logos .brand img{height:clamp(28px,min(3.4vw,5.6vh),56px);width:auto;max-width:100%;object-fit:contain}
   h1{font-size:clamp(28px,min(3.6vw,6vh),64px);line-height:1.05;margin:2vh 0 1vh;font-weight:800}
   h1 span{color:var(--yellow)}
   .lead{font-size:clamp(14px,1.3vw,22px);opacity:.9;margin:0}
